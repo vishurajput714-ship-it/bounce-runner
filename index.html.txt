@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bounce Runner</title>
+<style>
+body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;height:100vh;overflow:hidden}
+canvas{background:#1d2b53;max-width:100%;max-height:100%;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c" width="360" height="640"></canvas>
+<script>
+const c=document.getElementById('c');
+const x=c.getContext('2d');
+const GROUND=520;
+const BALL_X=80;
+let ball,obs,speed,score,level,state,gravity,spawnTimer;
+
+function reset(){
+  ball={y:GROUND-20,vy:0,r:20};
+  obs=[];
+  speed=4;
+  score=0;
+  level=1;
+  gravity=0.6;
+  spawnTimer=60;
+  state='play';
+}
+
+function jump(){
+  if(state==='over'){reset();return;}
+  if(ball.y>=GROUND-ball.r-1) ball.vy=-13;
+}
+
+c.addEventListener('pointerdown',jump);
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();jump();}});
+
+function update(){
+  if(state!=='play') return;
+
+  ball.vy+=gravity;
+  ball.y+=ball.vy;
+  if(ball.y>GROUND-ball.r){ball.y=GROUND-ball.r;ball.vy=0;}
+
+  spawnTimer--;
+  if(spawnTimer<=0){
+    obs.push({x:c.width+20,w:24,h:30+Math.random()*40,passed:false});
+    spawnTimer=Math.max(30,60+Math.random()*60-level*3);
+  }
+
+  for(const o of obs) o.x-=speed;
+  obs=obs.filter(o=>o.x+o.w>0);
+
+  for(const o of obs){
+    const oy=GROUND-o.h;
+    const nx=Math.max(o.x,Math.min(BALL_X,o.x+o.w));
+    const ny=Math.max(oy,Math.min(ball.y,GROUND));
+    const dx=BALL_X-nx, dy=ball.y-ny;
+    if(dx*dx+dy*dy<ball.r*ball.r) state='over';
+    if(!o.passed && o.x+o.w<BALL_X){o.passed=true;score+=10;}
+  }
+
+  const L=1+Math.floor(score/100);
+  if(L!==level){
+    level=L;
+    speed=4+level*0.5;
+    gravity=(level%2)?0.6:0.9;
+  }
+}
+
+function draw(){
+  x.clearRect(0,0,c.width,c.height);
+  x.fillStyle='#ffa765';
+  x.fillRect(0,GROUND,c.width,c.height-GROUND);
+  x.fillStyle='#ffec27';
+  x.beginPath();
+  x.arc(BALL_X,ball.y,ball.r,0,Math.PI*2);
+  x.fill();
+  x.fillStyle='#ff004d';
+  for(const o of obs) x.fillRect(o.x,GROUND-o.h,o.w,o.h);
+  x.fillStyle='#fff';
+  x.font='20px sans-serif';
+  x.fillText('स्कोर: '+score,10,30);
+  x.fillText('लेवल: '+level,10,58);
+  if(state==='over'){
+    x.font='28px sans-serif';
+    x.fillText('गेम ओवर',105,300);
+    x.font='18px sans-serif';
+    x.fillText('फिर से खेलने के लिए टैप करो',60,335);
+  }
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+reset();
+loop();
+</script>
+</body>
+</html>
